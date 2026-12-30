@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel de Duke</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--b:#101012;--c:#1c1c20;--f:#f3f3f3;--l:#34343a;--a:#d71920;--s:linear-gradient(#8e0f16,#190506)}
+[data-t=claro]{--b:#fbf6f6;--c:#fff;--f:#171717;--l:#ecd3d4;--s:linear-gradient(#d71920,#8e0f16)}
+[data-t=rojinegro]{--b:#0c0506;--c:#1f0a0c;--l:#5c171c;--s:#000}
+[data-t=tricolor]{--b:#f7f7f7;--c:#fff;--f:#111;--l:#111;--s:linear-gradient(#111 0 33%,#8e0f16 33%)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--b);color:var(--f);font:14px/1.5 Poppins,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+[data-t=tricolor] body{border-top:8px solid var(--a)}
+h1,h2,h3,.big{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:1px;margin:0 0 6px;line-height:1.1}
+h1{font-size:34px}h2{font-size:30px}h3{font-size:21px}.big{font-size:44px}
+nav{background:var(--s);color:#fff;padding:14px}
+nav small{display:block;opacity:.75;margin-top:12px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff}
+nav button.on{background:#fff;color:#111}
+main{padding:16px;min-width:0}
+button,input,select{font:inherit;border-radius:8px;border:1px solid var(--l);background:var(--c);color:var(--f);padding:6px 10px}
+button{cursor:pointer}button.r{background:var(--a);color:#fff;border-color:var(--a)}
+a{color:inherit}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input[type=search]{flex:1;min-width:150px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+.c{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px;min-width:0;margin-bottom:10px}.g .c{margin:0}
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.hero>div{flex:1;min-width:220px}
+#clock{font-size:68px;color:var(--a)}
+.foto{width:170px;height:170px;border:6px solid var(--a);border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal button{padding:6px 0}
+.it{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--l);padding:6px 0}.it span{flex:1;overflow-wrap:anywhere}
+section{display:none}section.on{display:block}
+@media(max-width:700px){body{display:block}nav button{display:inline-block;width:auto}nav small{margin-top:6px}}
+</style></head><body>
+<nav></nav>
+<main>
+<div class="bar"><input type="search" id="q" placeholder="Buscar sección y apretar Enter" aria-label="Buscar sección" list="secs"><datalist id="secs"></datalist>
+<select id="tema" aria-label="Colores"><option value="oscuro">Oscuro</option><option value="claro">Claro River</option><option value="rojinegro">Rojo y negro</option><option value="tricolor">Tricolor</option></select></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),main=$('main');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('pd_'+k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem('pd_'+k,JSON.stringify(v));return true}catch{alert('No se pudo guardar: el navegador se quedó sin espacio.');return false}};
+const el=(t,p={},...h)=>{const e=Object.assign(document.createElement(t),p);e.append(...h);return e};
+const card=(t,...h)=>el('div',{className:'c'},el('h3',{textContent:t}),...h);
+const grid=(...h)=>el('div',{className:'g'},...h);
+const link=(t,u)=>el('p',{},el('a',{href:u,target:'_blank',rel:'noopener',textContent:t}));
+const hoy=()=>new Date().toLocaleDateString('sv');
+
+const menu=[['Mi día',['Inicio','Tareas','Agenda']],['Stream',['Banco de ideas','Overlays','Wishlist']],['Entrenamiento',['Calendario gym','Ejercicios']],['River',['River']],['Mi vida',['Duolingo','Dólar']]];
+const S={},nav=$('nav');
+nav.append(el('h2',{textContent:'Panel de Duke'}));
+menu.forEach(([g,items])=>{nav.append(el('small',{textContent:g}));items.forEach(n=>{
+ nav.append(el('button',{textContent:n,onclick:()=>ir(n)}));
+ S[n]=el('section',{},el('h2',{textContent:n}));main.append(S[n]);$('#secs').append(el('option',{value:n}))})});
+function ir(n){for(const k in S)S[k].classList.toggle('on',k===n);nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===n));resumen()}
+$('#q').onkeydown=e=>{if(e.key!=='Enter')return;const n=Object.keys(S).find(k=>k.toLowerCase().includes(e.target.value.trim().toLowerCase()));if(n){ir(n);e.target.value=''}};
+const tema=t=>{document.documentElement.dataset.t=t;$('#tema').value=t;set('tema',t)};
+$('#tema').onchange=e=>{tema(e.target.value);marco()};
+
+/* imágenes */
+const visita=get('visita',0)+1;set('visita',visita);
+function marco(){const claro=['claro','tricolor'].includes($('#tema').value);const col=[claro?'#111':'#fff','#d71920'][visita%2];document.querySelectorAll('.foto').forEach(f=>f.style.borderColor=col)}
+function galeria(clave,titulo){
+ const caja=el('div'),inp=el('input',{type:'file',accept:'image/*',multiple:true,ariaLabel:'Agregar imágenes'});let actual;
+ const ver=()=>{const l=get(clave,[]);let i=Math.floor(Math.random()*l.length);if(l.length>1&&i===get(clave+'_u',-1))i=(i+1)%l.length;actual=i;set(clave+'_u',i);
+  caja.replaceChildren(l.length?el('img',{className:'foto',src:l[i],alt:titulo}):el('div',{className:'foto',textContent:'Tu imagen'}));marco()};
+ inp.onchange=async()=>{for(const f of inp.files){const b=await createImageBitmap(f),k=Math.min(1,500/Math.max(b.width,b.height)),cv=el('canvas',{width:b.width*k,height:b.height*k});cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);if(!set(clave,[...get(clave,[]),cv.toDataURL('image/jpeg',.8)]))break}inp.value='';ver()};
+ ver();
+ return el('div',{},caja,el('p',{},inp),el('button',{textContent:'Otra',onclick:ver}),' ',el('button',{textContent:'Quitar esta',onclick:()=>{const l=get(clave,[]);l.splice(actual,1);set(clave,l);ver()}}));
+}
+
+/* listas */
+function lista(clave,o={}){
+ const box=el('div'),t=el('input',{placeholder:o.ph||'Escribir…',ariaLabel:o.ph||'Nuevo'}),x=o.extra?el('input',{type:o.extra,placeholder:o.xph||'',ariaLabel:o.xph||'Fecha'}):null,est=o.estados||['Pendiente','Hecho'];
+ const ver=()=>{const l=get(clave,[]);box.replaceChildren(...l.map((it,i)=>el('div',{className:'it'},el('span',{textContent:it.t+(it.x?' · '+it.x:'')}),
+  el('button',{textContent:est[it.e],title:'Cambiar estado',onclick:()=>{it.e=(it.e+1)%est.length;set(clave,l);ver()}}),
+  el('button',{textContent:'✕',ariaLabel:'Borrar',onclick:()=>{l.splice(i,1);set(clave,l);ver()}}))));
+  if(!l.length)box.textContent='Todavía no hay nada. Agregá lo primero.';o.despues?.(l);resumen()};
+ const add=()=>{if(!t.value.trim())return;set(clave,[...get(clave,[]),{t:t.value.trim(),x:x?.value||'',e:0}]);t.value='';if(x)x.value='';ver()};
+ t.onkeydown=e=>{if(e.key==='Enter')add()};
+ queueMicrotask(ver);
+ return el('div',{},el('div',{className:'bar'},t,...(x?[x]:[]),el('button',{className:'r',textContent:'Agregar',onclick:add})),box);
+}
+
+/* calendarios */
+function calendario(clave,texto){
+ const box=el('div');let m=new Date(Math.max(Date.now(),new Date(2027,0,1)));m.setDate(1);
+ const ver=()=>{const d=get(clave,[]),y=m.getFullYear(),mm=m.getMonth(),g=el('div',{className:'cal'},...[...'LMXJVSD'].map(c=>el('b',{textContent:c})));
+  for(let i=0;i<(m.getDay()+6)%7;i++)g.append(el('span'));
+  for(let n=1;n<=new Date(y,mm+1,0).getDate();n++){const k=new Date(y,mm,n).toLocaleDateString('sv');g.append(el('button',{textContent:n,className:d.includes(k)?'r':'',ariaPressed:d.includes(k),onclick:()=>{set(clave,d.includes(k)?d.filter(v=>v!==k):[...d,k]);ver();resumen()}}))}
+  const s=new Set(d),f=new Date();let r=0;if(!s.has(hoy()))f.setDate(f.getDate()-1);while(s.has(f.toLocaleDateString('sv'))){r++;f.setDate(f.getDate()-1)}
+  box.replaceChildren(el('div',{className:'bar'},el('button',{textContent:'‹',ariaLabel:'Mes anterior',onclick:()=>{m.setMonth(mm-1);ver()}}),el('h3',{textContent:m.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}),el('button',{textContent:'›',ariaLabel:'Mes siguiente',onclick:()=>{m.setMonth(mm+1);ver()}})),g,
+   el('p',{textContent:`${texto}: ${d.length} días en total. Racha: ${r}.`}),el('button',{className:'r',textContent:'Marcar hoy',onclick:()=>{if(!d.includes(hoy()))set(clave,[...d,hoy()]);ver();resumen()}}))};
+ ver();return el('div',{className:'c'},box);
+}
+
+/* inicio */
+const reloj=el('div',{className:'big',id:'clock'}),fecha=el('h3'),res=el('div',{className:'g'});
+S.Inicio.firstChild.textContent='¡Bienvenido de vuelta, Duke!';
+S.Inicio.append(el('div',{className:'c hero'},el('div',{},reloj,fecha),galeria('fotos','Imagen de inicio')),res);
+function resumen(){const p=k=>get(k,[]).filter(i=>!i.e).length;
+ res.replaceChildren(...[['Tareas pendientes',p('tareas')],['Entrenos cargados',get('gym',[]).length],['Días de Duolingo',get('duo',[]).length],['Ideas en el banco',p('ideas')]].map(([t,n])=>card(t,el('div',{className:'big',textContent:n}))))}
+const tic=()=>{const d=new Date();reloj.textContent=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});fecha.textContent=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};tic();setInterval(tic,1000);
+
+S.Tareas.append(card('Para hacer',lista('tareas',{ph:'Nueva tarea',extra:'date'})));
+S.Agenda.append(card('Eventos y recordatorios',lista('agenda',{ph:'Evento o recordatorio',extra:'date'})));
+const azar=el('p'),ideas=['Stream con retos elegidos por el chat','Torneo de dados con viewers','Noche de juegos retro','Reacción a tus mejores clips','Widget con temática River','Valorant con arma al azar'];
+S['Banco de ideas'].append(card('¿Sin inspiración?',el('button',{className:'r',textContent:'Dame una idea',onclick:()=>azar.textContent=ideas[Math.random()*ideas.length|0]}),azar),card('Mis ideas',lista('ideas',{ph:'Nueva idea',estados:['Idea','Probando','Hecha']})));
+S.Overlays.append(card('Próximo directo',lista('directos',{ph:'Qué vas a hacer',extra:'datetime-local',estados:['Programado','Hecho']})),card('Pendientes de overlays',lista('overlays',{ph:'Overlay a crear o arreglar',estados:['Diseño','Prueba en OBS','Listo']})));
+const total=el('p');
+S.Wishlist.append(card('Cosas para el stream',lista('wish',{ph:'Qué querés',extra:'number',xph:'Precio en $',estados:['Lo quiero','Comprado'],despues:l=>{total.dataset.n=l.filter(i=>!i.e).reduce((a,i)=>a+(+i.x||0),0);verTotal()}}),total));
+let blue=0;function verTotal(){const n=+total.dataset.n||0;total.textContent='Falta comprar: $'+n.toLocaleString('es-AR')+(blue?' (unos US$'+Math.round(n/blue)+' al blue)':'')}
+
+S['Calendario gym'].append(calendario('gym','Entrenaste'));
+S.Duolingo.append(calendario('duo','Estudiaste'));
+S.Ejercicios.append(grid(...[
+ ['Sentadilla',['Pies al ancho de los hombros.','Bajá llevando la cadera atrás, con la espalda firme.','Subí empujando el piso.']],
+ ['Flexiones',['Manos apenas más abiertas que los hombros.','Cuerpo en línea recta.','Bajá el pecho y empujá. Si cuesta, apoyá las rodillas.']],
+ ['Remo con mancuerna',['Apoyá una mano y una rodilla en un banco.','Llevá el codo hacia la cadera.','Bajá despacio sin girar el torso.']],
+ ['Plancha',['Antebrazos en el piso, codos bajo los hombros.','Apretá abdomen y glúteos.','Respirá y cortá si se hunde la cintura.']]
+].map(([n,p],i)=>card(n,el('ol',{},...p.map(t=>el('li',{textContent:t}))),galeria('ej'+i,n)))));
+
+/* dólar */
+const dl=grid(el('p',{textContent:'Cargando cotizaciones…'}));
+S['Dólar'].append(dl,link('Ver en DolarHoy','https://dolarhoy.com'));
+fetch('https://dolarapi.com/v1/dolares').then(r=>r.json()).then(l=>{dl.replaceChildren(...l.map(d=>card(d.nombre,el('div',{className:'big',textContent:'$'+Number(d.venta).toLocaleString('es-AR')}),el('p',{textContent:'Compra: $'+(d.compra??'—')}))));blue=l.find(d=>d.casa==='blue')?.venta||0;verTotal()}).catch(()=>dl.textContent='No se pudo traer la cotización. Probá recargar o usá el link.');
+
+/* river */
+const E='https://site.api.espn.com/apis/site/v2/sports/soccer/arg.1/';
+const rv=el('div',{textContent:'Cargando partidos…'}),nw=el('div',{textContent:'Cargando noticias…'});
+S.River.append(rv,grid(card('Noticias',nw),card('Links directos',link('Resultados en ESPN','https://www.espn.com.ar/futbol/equipo/resultados/_/id/16/liga/ARG.1'),link('Noticias en Google','https://news.google.com/search?q=River%20Plate&hl=es-419'),link('Web oficial','https://www.cariverplate.com.ar')),card('Galería millonaria',galeria('river','Galería millonaria'))));
+const json=u=>fetch(E+u).then(r=>{if(!r.ok)throw 0;return r.json()});
+const info=ev=>{const c=ev.competitions[0].competitors,yo=c.find(t=>t.team.id==='16'),op=c.find(t=>t!==yo),g=t=>Number(t.score?.value??t.score?.displayValue??t.score);
+ const [local,vis]=yo.homeAway==='home'?[yo,op]:[op,yo];
+ return{f:new Date(ev.date),fin:(ev.competitions[0].status||ev.status)?.type?.completed,nombre:local.team.displayName+' vs '+vis.team.displayName,score:g(local)+' - '+g(vis),r:g(yo)>g(op)?'V':g(yo)<g(op)?'D':'E'}};
+const dia=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'numeric'});
+(async()=>{try{
+ let p=((await json('teams/16/schedule')).events||[]).map(info).filter(x=>x.fin);
+ if(p.length<5)p=p.concat(((await json('teams/16/schedule?season='+(new Date().getFullYear()-1))).events||[]).map(info).filter(x=>x.fin));
+ p=p.sort((a,b)=>b.f-a.f).slice(0,8);
+ const prox=((await json('teams/16/schedule?fixture=true').catch(()=>({}))).events||[]).map(info).filter(x=>x.f>Date.now()).sort((a,b)=>a.f-b.f)[0];
+ const u=p[0];
+ rv.replaceChildren(grid(
+  card('Último partido',...(u?[el('div',{textContent:u.nombre}),el('div',{className:'big',textContent:u.score}),el('p',{textContent:dia(u.f)})]:[el('p',{textContent:'Sin datos.'})])),
+  card('Próximo partido',el('p',{textContent:prox?`${prox.nombre}. ${dia(prox.f)}, ${prox.f.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}. Faltan ${Math.ceil((prox.f-Date.now())/864e5)} días.`:'Todavía no hay fecha cargada.'}))),
+  card('Partidos recientes de liga',...p.map(x=>el('div',{className:'it'},el('b',{textContent:x.r,style:`width:28px;text-align:center;border-radius:6px;color:#fff;background:${{V:'#1e8a4c',E:'#666',D:'#d71920'}[x.r]}`}),el('span',{textContent:x.nombre+' ('+x.score+'), '+dia(x.f)})))));
+}catch{rv.textContent='No se pudieron traer los partidos. Usá los links directos de abajo.'}})();
+json('news?team=16&limit=5').then(d=>{const a=(d.articles||[]).slice(0,5);nw.replaceChildren(...a.map(n=>link(n.headline,n.links?.web?.href||'https://www.espn.com.ar')));if(!a.length)nw.textContent='No hay noticias por ahora.'}).catch(()=>nw.textContent='No se pudieron traer. Usá el link de Google.');
+
+tema(get('tema','oscuro'));marco();ir('Inicio');
+</script></body></html>
