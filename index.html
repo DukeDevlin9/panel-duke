@@ -29,6 +29,10 @@ a{color:inherit}
 .it{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--l);padding:6px 0}.it span{flex:1;overflow-wrap:anywhere}
 section{display:none}section.on{display:block}
 @media(max-width:700px){body{display:block}nav button{display:inline-block;width:auto}nav small{margin-top:6px}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.col{border-radius:12px;border:2px solid;padding:10px;background:var(--c)}.col h3{color:#fff;border-radius:6px;padding:4px 8px}
+.foto2{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:8px;display:block;color:#111}
+.ag{min-height:58px;overflow:hidden;overflow-wrap:anywhere}.ag small{display:block;font-size:10px;line-height:1.2}.fer{border:2px solid #4aa3df}
 </style></head><body>
 <nav></nav>
 <main>
@@ -98,26 +102,87 @@ const reloj=el('div',{className:'big',id:'clock'}),fecha=el('h3'),res=el('div',{
 S.Inicio.firstChild.textContent='¡Bienvenido de vuelta, Duke!';
 S.Inicio.append(el('div',{className:'c hero'},el('div',{},reloj,fecha),galeria('fotos','Imagen de inicio')),res);
 function resumen(){const p=k=>get(k,[]).filter(i=>!i.e).length;
- res.replaceChildren(...[['Tareas pendientes',p('tareas')],['Entrenos cargados',get('gym',[]).length],['Días de Duolingo',get('duo',[]).length],['Ideas en el banco',p('ideas')]].map(([t,n])=>card(t,el('div',{className:'big',textContent:n}))))}
+ res.replaceChildren(...[['Tareas pendientes',p('tareas2')],['Entrenos cargados',get('gym',[]).length],['Días de Duolingo',get('duo',[]).length],['Ideas en el banco',p('ideas')]].map(([t,n])=>card(t,el('div',{className:'big',textContent:n}))))}
 const tic=()=>{const d=new Date();reloj.textContent=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});fecha.textContent=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};tic();setInterval(tic,1000);
 
-S.Tareas.append(card('Para hacer',lista('tareas',{ph:'Nueva tarea',extra:'date'})));
-S.Agenda.append(card('Eventos y recordatorios',lista('agenda',{ph:'Evento o recordatorio',extra:'date'})));
+
+const leer=async f=>{const b=await createImageBitmap(f),k=Math.min(1,500/Math.max(b.width,b.height)),cv=el('canvas',{width:b.width*k,height:b.height*k}),x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(b,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.8)};
+/* tareas en tres columnas */
+if(get('tareas2',null)===null)set('tareas2',get('tareas',[]).map(t=>({...t,e:t.e?2:0})));
+const tIn=el('input',{placeholder:'Nueva tarea',ariaLabel:'Nueva tarea'}),tF=el('input',{type:'date',ariaLabel:'Fecha límite'}),tab=el('div',{className:'cols'});
+function verTareas(){const l=get('tareas2',[]),g=()=>{set('tareas2',l);verTareas();resumen()},dm=d=>d.split('-').reverse().join('/');
+ tab.replaceChildren(...[['Tareas','#d71920'],['En proceso','#6b6b73'],['Hechas','#1e8a4c']].map(([n,c],e)=>el('div',{className:'col',style:'border-color:'+c},el('h3',{textContent:n,style:'background:'+c}),
+  ...l.map((t,i)=>t.e!==e?'':el('div',{className:'it',style:'flex-wrap:wrap'},el('span',{textContent:t.t+(e===2&&t.h?' (hecho '+dm(t.h)+')':t.x?' (para '+dm(t.x)+')':'')}),
+   ...(e?[el('button',{textContent:'←',ariaLabel:'Volver atrás',onclick:()=>{t.e--;delete t.h;g()}})]:[]),
+   ...(e<2?[el('button',{textContent:e?'Hecha':'Empezar',onclick:()=>{t.e++;if(t.e===2)t.h=hoy();g()}})]:[]),
+   el('button',{textContent:'✕',ariaLabel:'Borrar',onclick:()=>{l.splice(i,1);g()}}))))))}
+const addT=()=>{if(!tIn.value.trim())return;set('tareas2',[...get('tareas2',[]),{t:tIn.value.trim(),x:tF.value,e:0}]);tIn.value=tF.value='';verTareas();resumen()};
+tIn.onkeydown=e=>{if(e.key==='Enter')addT()};
+S.Tareas.append(el('div',{className:'bar'},tIn,tF,el('button',{className:'r',textContent:'Agregar',onclick:addT})),tab);verTareas();
+
+/* agenda */
+const agBox=el('div',{className:'c'}),aT=el('input',{placeholder:'Qué es',ariaLabel:'Nombre del evento'}),aF=el('input',{type:'date',ariaLabel:'Fecha',value:'2027-01-01'}),aK=el('select',{ariaLabel:'Tipo'},...['Evento','Cumpleaños','Recordatorio'].map(v=>el('option',{textContent:v})));
+let am=new Date(2027,0,1);if(Date.now()>am)am=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+const fer={},pedidos={};
+const fijos={'01-01':'Año Nuevo','03-24':'Día de la Memoria','04-02':'Día de Malvinas','05-01':'Día del Trabajador','05-25':'Revolución de Mayo','06-20':'Día de la Bandera','07-09':'Día de la Independencia','12-08':'Inmaculada Concepción','12-25':'Navidad'};
+function feriados(y){if(pedidos[y])return;pedidos[y]=1;fetch('https://api.argentinadatos.com/v1/feriados/'+y).then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{l.forEach(f=>fer[f.fecha]=f.nombre);verAg()}).catch(()=>{})}
+function verAg(){const y=am.getFullYear(),m=am.getMonth(),l=get('agenda',[]);feriados(y);
+ const g=el('div',{className:'cal'},...[...'LMXJVSD'].map(c=>el('b',{textContent:c}))),filas=[];
+ for(let i=0;i<(am.getDay()+6)%7;i++)g.append(el('span'));
+ for(let n=1;n<=new Date(y,m+1,0).getDate();n++){const k=new Date(y,m,n).toLocaleDateString('sv'),f=fer[k]||fijos[k.slice(5)];
+  const ev=l.map((v,i)=>({...v,i})).filter(v=>v.k==='Cumpleaños'?v.x.slice(5)===k.slice(5):v.x===k);
+  g.append(el('button',{className:'ag'+(f?' fer':'')+(ev.length?' r':''),title:[f,...ev.map(v=>v.t)].filter(Boolean).join(', '),onclick:()=>{aF.value=k;aT.focus()}},String(n),...(f?[el('small',{textContent:'Feriado'})]:[]),...ev.slice(0,2).map(v=>el('small',{textContent:v.t}))));
+  if(f)filas.push(el('div',{className:'it'},el('span',{textContent:n+': '+f+' (feriado)'})));
+  ev.forEach(v=>filas.push(el('div',{className:'it'},el('span',{textContent:n+': '+v.t+' ('+(v.k||'Evento')+')'}),el('button',{textContent:'✕',ariaLabel:'Borrar',onclick:()=>{const a=get('agenda',[]);a.splice(v.i,1);set('agenda',a);verAg()}}))))}
+ const mover=d=>{am=new Date(y,m+d,1);verAg()};
+ agBox.replaceChildren(el('div',{className:'bar'},el('button',{textContent:'‹',ariaLabel:'Mes anterior',onclick:()=>mover(-1)}),el('h3',{textContent:am.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}),el('button',{textContent:'›',ariaLabel:'Mes siguiente',onclick:()=>mover(1)})),g,...filas)}
+S.Agenda.append(el('div',{className:'bar'},aT,aF,aK,el('button',{className:'r',textContent:'Anotar',onclick:()=>{if(!aT.value.trim()||!aF.value)return;set('agenda',[...get('agenda',[]),{t:aT.value.trim(),x:aF.value,k:aK.value,e:0}]);aT.value='';am=new Date(aF.value.slice(0,7)+'-01T00:00');verAg()}})),agBox);verAg();
+
 const azar=el('p'),ideas=['Stream con retos elegidos por el chat','Torneo de dados con viewers','Noche de juegos retro','Reacción a tus mejores clips','Widget con temática River','Valorant con arma al azar'];
 S['Banco de ideas'].append(card('¿Sin inspiración?',el('button',{className:'r',textContent:'Dame una idea',onclick:()=>azar.textContent=ideas[Math.random()*ideas.length|0]}),azar),card('Mis ideas',lista('ideas',{ph:'Nueva idea',estados:['Idea','Probando','Hecha']})));
 S.Overlays.append(card('Próximo directo',lista('directos',{ph:'Qué vas a hacer',extra:'datetime-local',estados:['Programado','Hecho']})),card('Pendientes de overlays',lista('overlays',{ph:'Overlay a crear o arreglar',estados:['Diseño','Prueba en OBS','Listo']})));
-const total=el('p');
-S.Wishlist.append(card('Cosas para el stream',lista('wish',{ph:'Qué querés',extra:'number',xph:'Precio en $',estados:['Lo quiero','Comprado'],despues:l=>{total.dataset.n=l.filter(i=>!i.e).reduce((a,i)=>a+(+i.x||0),0);verTotal()}}),total));
-let blue=0;function verTotal(){const n=+total.dataset.n||0;total.textContent='Falta comprar: $'+n.toLocaleString('es-AR')+(blue?' (unos US$'+Math.round(n/blue)+' al blue)':'')}
+const total=el('p');let blue=0;
+const wN=el('input',{placeholder:'Qué querés',ariaLabel:'Qué querés'}),wP=el('input',{type:'number',placeholder:'Precio en $',ariaLabel:'Precio'}),wU=el('input',{type:'url',placeholder:'Link de la tienda',ariaLabel:'Link'}),wI=el('input',{type:'file',accept:'image/*',ariaLabel:'Foto del producto'}),wg=el('div',{className:'g'});
+function verTotal(){const n=get('wish',[]).filter(i=>!i.e).reduce((a,i)=>a+(+i.x||0),0);total.textContent='Falta comprar: $'+n.toLocaleString('es-AR')+(blue?' (unos US$'+Math.round(n/blue)+' al blue)':'')}
+function verWish(){const l=get('wish',[]),g=()=>{set('wish',l);verWish()};
+ wg.replaceChildren(...l.map((w,i)=>card(w.t,w.img?el('img',{className:'foto2',src:w.img,alt:w.t}):el('div',{className:'foto2',textContent:'Sin foto'}),
+  el('div',{className:'big',textContent:w.x?'$'+Number(w.x).toLocaleString('es-AR'):'Sin precio'}),
+  /^https?:\/\//i.test(w.url||'')?link('Ver en la tienda ↗',w.url):el('p',{textContent:'Sin link'}),
+  el('button',{textContent:w.e?'✓ Comprado':'Lo quiero',className:w.e?'':'r',onclick:()=>{w.e=w.e?0:1;g()}}),' ',
+  el('button',{textContent:'Borrar',onclick:()=>{l.splice(i,1);g()}}),
+  el('p',{},'Foto: ',el('input',{type:'file',accept:'image/*',ariaLabel:'Cambiar foto',onchange:async e=>{if(e.target.files[0]){w.img=await leer(e.target.files[0]);g()}}})))));verTotal()}
+S.Wishlist.append(el('div',{className:'bar'},wN,wP,wU,wI,el('button',{className:'r',textContent:'Agregar',onclick:async()=>{if(!wN.value.trim())return;const img=wI.files[0]?await leer(wI.files[0]):'';if(set('wish',[...get('wish',[]),{t:wN.value.trim(),x:wP.value,url:wU.value.trim(),img,e:0}])){wN.value=wP.value=wU.value=wI.value='';verWish()}}})),total,wg);verWish();
 
 S['Calendario gym'].append(calendario('gym','Entrenaste'));
 S.Duolingo.append(calendario('duo','Estudiaste'));
-S.Ejercicios.append(grid(...[
- ['Sentadilla',['Pies al ancho de los hombros.','Bajá llevando la cadera atrás, con la espalda firme.','Subí empujando el piso.']],
- ['Flexiones',['Manos apenas más abiertas que los hombros.','Cuerpo en línea recta.','Bajá el pecho y empujá. Si cuesta, apoyá las rodillas.']],
- ['Remo con mancuerna',['Apoyá una mano y una rodilla en un banco.','Llevá el codo hacia la cadera.','Bajá despacio sin girar el torso.']],
- ['Plancha',['Antebrazos en el piso, codos bajo los hombros.','Apretá abdomen y glúteos.','Respirá y cortá si se hunde la cintura.']]
-].map(([n,p],i)=>card(n,el('ol',{},...p.map(t=>el('li',{textContent:t}))),galeria('ej'+i,n)))));
+const EJ=`Piernas y glúteos|Barbell_Squat|Sentadilla con barra|Barra sobre la espalda alta, bajá con la cadera atrás y subí empujando el piso.
+Piernas y glúteos|Bodyweight_Squat|Sentadilla libre|Pies al ancho de los hombros, espalda firme, bajá y subí controlado.
+Piernas y glúteos|Dumbbell_Lunges|Estocadas|Paso largo adelante, bajá la rodilla de atrás y volvé.
+Piernas y glúteos|Leg_Press|Prensa|Empujá la plataforma sin trabar las rodillas.
+Piernas y glúteos|Romanian_Deadlift|Peso muerto rumano|Cadera atrás, barra pegada a las piernas, espalda recta.
+Piernas y glúteos|Butt_Lift_Bridge|Puente de glúteos|Acostado, subí la cadera apretando los glúteos.
+Piernas y glúteos|Standing_Calf_Raises|Gemelos de pie|Subí en puntas de pie y bajá lento.
+Pecho|Barbell_Bench_Press_-_Medium_Grip|Press de banca|Bajá la barra al pecho y empujá, con los pies apoyados.
+Pecho|Pushups|Flexiones|Cuerpo en línea recta, bajá el pecho y empujá.
+Pecho|Dumbbell_Flyes|Aperturas|Codos apenas flexionados, abrí y cerrá en arco.
+Espalda|Pullups|Dominadas|Colgate y subí llevando el pecho hacia la barra.
+Espalda|Wide-Grip_Lat_Pulldown|Jalón al pecho|Tirá la barra hacia el pecho sin balancearte.
+Espalda|One-Arm_Dumbbell_Row|Remo con mancuerna|Apoyado en el banco, llevá el codo hacia la cadera.
+Espalda|Seated_Cable_Rows|Remo sentado|Espalda recta, tirá hacia el abdomen.
+Hombros y brazos|Dumbbell_Shoulder_Press|Press de hombros|Empujá las mancuernas hacia arriba sin arquear la espalda.
+Hombros y brazos|Side_Lateral_Raise|Vuelos laterales|Subí los brazos hasta la altura de los hombros.
+Hombros y brazos|Dumbbell_Bicep_Curl|Curl de bíceps|Codos pegados al cuerpo, subí sin impulso.
+Hombros y brazos|Hammer_Curls|Curl martillo|Igual que el curl, con las palmas enfrentadas.
+Hombros y brazos|Triceps_Pushdown|Tríceps en polea|Codos fijos, estirá los brazos hacia abajo.
+Hombros y brazos|Bench_Dips|Fondos en banco|Manos en el borde del banco, bajá doblando los codos.
+Abdomen|Plank|Plancha|Antebrazos en el piso, abdomen y glúteos apretados.
+Abdomen|Crunches|Abdominales cortos|Despegá los hombros del piso sin tirar del cuello.
+Abdomen|Flat_Bench_Lying_Leg_Raise|Elevación de piernas|Subí las piernas y bajalas lento.
+Abdomen|Mountain_Climbers|Escaladores|En posición de flexión, llevá las rodillas al pecho alternando.`.split('\n').map(r=>r.split('|')),IMG='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+const ejg=el('div',{className:'g'}),grupo=el('select',{ariaLabel:'Grupo muscular'},...['Todos',...new Set(EJ.map(e=>e[0]))].map(v=>el('option',{textContent:v})));
+function verEj(){ejg.replaceChildren(...EJ.filter(e=>grupo.value==='Todos'||e[0]===grupo.value).map(([g,id,n,t])=>{const im=el('img',{className:'foto2 anim',src:IMG+id+'/0.jpg',alt:n,loading:'lazy'});im.dataset.id=id;return card(n,im,el('p',{textContent:g+'. '+t}))}))}
+grupo.onchange=verEj;S.Ejercicios.append(el('div',{className:'bar'},grupo),ejg);verEj();
+let cuadro=0;setInterval(()=>{if(!S.Ejercicios.classList.contains('on'))return;cuadro^=1;ejg.querySelectorAll('.anim').forEach(i=>i.src=IMG+i.dataset.id+'/'+cuadro+'.jpg')},1000);
 
 /* dólar */
 const dl=grid(el('p',{textContent:'Cargando cotizaciones…'}));
