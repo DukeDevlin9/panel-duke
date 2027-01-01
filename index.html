@@ -37,6 +37,11 @@ section{display:none}section.on{display:block}
 .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s}.fl.v .in{transform:rotateY(180deg)}
 .in>div{position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--a);border-radius:12px;background:var(--c);padding:8px;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:6px}
 .in>div+div{transform:rotateY(180deg)}@media(prefers-reduced-motion:reduce){.in{transition:none}}
+#aviso{position:relative;font-size:30px;margin-bottom:10px;animation:mover 1.4s infinite}#aviso b{position:absolute;top:-6px;right:-6px;background:var(--a);color:#fff;border-radius:20px;font-size:12px;padding:0 7px}
+@keyframes mover{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}
+.salta{animation:salta 1s 3;outline:3px solid #ffc83d}@keyframes salta{50%{transform:scale(1.15);box-shadow:0 0 25px #ffc83d}}
+.fiesta{position:fixed;bottom:-40px;font-size:28px;pointer-events:none;animation:sube 1.8s ease-out forwards;z-index:9}@keyframes sube{to{transform:translateY(-90vh) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#aviso,.salta{animation:none}.fiesta{display:none}}
 </style></head><body>
 <nav></nav>
 <main>
@@ -59,7 +64,7 @@ nav.append(el('h2',{textContent:'Panel de Duke'}));
 menu.forEach(([g,items])=>{nav.append(el('small',{textContent:g}));items.forEach(n=>{
  nav.append(el('button',{textContent:n,onclick:()=>ir(n)}));
  S[n]=el('section',{},el('h2',{textContent:n}));main.append(S[n]);$('#secs').append(el('option',{value:n}))})});
-function ir(n){for(const k in S)S[k].classList.toggle('on',k===n);nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===n));resumen()}
+function ir(n){if(n==='Inicio'&&typeof av!=='undefined'&&window.listo)avisos();for(const k in S)S[k].classList.toggle('on',k===n);nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===n));resumen()}
 $('#q').onkeydown=e=>{if(e.key!=='Enter')return;const n=Object.keys(S).find(k=>k.toLowerCase().includes(e.target.value.trim().toLowerCase()));if(n){ir(n);e.target.value=''}};
 const tema=t=>{document.documentElement.dataset.t=t;$('#tema').value=t;set('tema',t)};
 $('#tema').onchange=e=>{tema(e.target.value);marco()};
@@ -146,6 +151,7 @@ function verAg(){const y=am.getFullYear(),m=am.getMonth(),l=get('agenda',[]);fer
   const ev=l.map((v,i)=>({...v,i})).filter(v=>v.k==='Cumpleaños'?v.x.slice(5)===k.slice(5):v.x===k);
   g.append(el('button',{className:'ag'+(f?' fer':'')+(ev.length?' r':''),title:[f,...ev.map(v=>v.t)].filter(Boolean).join(', '),onclick:()=>{aF.value=k;aT.focus()}},String(n),...(f?[el('small',{textContent:'Feriado'})]:[]),...ev.slice(0,2).map(v=>el('small',{textContent:v.t}))));
   if(f)filas.push(el('div',{className:'it'},el('span',{textContent:n+': '+f+' (feriado)'})));
+  g.lastChild.dataset.k=k;
   ev.forEach(v=>filas.push(el('div',{className:'it'},el('span',{textContent:n+': '+v.t+' ('+(v.k||'Evento')+')'}),el('button',{textContent:'✕',ariaLabel:'Borrar',onclick:()=>{const a=get('agenda',[]);a.splice(v.i,1);set('agenda',a);verAg()}}))))}
  const mover=d=>{am=new Date(y,m+d,1);verAg()};
  agBox.replaceChildren(el('div',{className:'bar'},el('button',{textContent:'‹',ariaLabel:'Mes anterior',onclick:()=>mover(-1)}),el('h3',{textContent:am.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}),el('button',{textContent:'›',ariaLabel:'Mes siguiente',onclick:()=>mover(1)})),g,...filas)}
@@ -198,37 +204,83 @@ grupo.onchange=verEj;S.Ejercicios.append(el('div',{className:'bar'},grupo),ejg);
 let cuadro=0;setInterval(()=>{if(!S.Ejercicios.classList.contains('on'))return;cuadro^=1;ejg.querySelectorAll('.anim').forEach(i=>i.src=IMG+i.dataset.id+'/'+cuadro+'.jpg')},1000);
 
 /* comidas: nombre|artículo de Wikipedia|kcal|proteína|dato */
-const COM={'Platos':`Pechuga a la plancha|Pechuga de pollo|165|31|Marinala con limón y especias para que no quede seca.
-Merluza al horno|Merluccius|90|18|Magra y rápida; va bien con verduras asadas.
-Guiso de lentejas|Lenteja|120|8|Sumale algo con vitamina C para aprovechar mejor su hierro.
-Omelette|Tortilla francesa|155|11|Con espinaca o tomate llena más.
-Ensalada con atún|Ensalada|110|12|El atún al natural tiene menos calorías que en aceite.
-Carne magra con verduras|Bistec|180|26|Cortes como lomo, peceto o nalga tienen menos grasa.`,
-'Frutas':`Banana|Banana|89|1.1|Práctica antes de entrenar por sus carbohidratos.
-Manzana|Manzana|52|0.3|Con cáscara aporta más fibra.
-Frutilla|Fresa|32|0.7|Muy pocas calorías y mucha vitamina C.
-Naranja|Naranja (fruta)|47|0.9|Entera tiene más fibra que en jugo.
-Kiwi|Kiwi (fruta)|61|1.1|Rico en vitamina C.
-Palta|Persea americana|160|2|Más calórica, con grasas saludables.`,
-'Verduras':`Brócoli|Brócoli|34|2.8|Al vapor pierde menos nutrientes que hervido.
-Espinaca|Spinacia oleracea|23|2.9|Cruda o apenas cocida.
-Zanahoria|Zanahoria|41|0.9|Aporta betacaroteno.
-Tomate|Tomate|18|0.9|Cocido, su licopeno se aprovecha mejor.
-Zapallo|Cucurbita maxima|26|1|Buen acompañamiento, dulce y liviano.
-Coliflor|Coliflor|25|1.9|Sirve como puré más liviano.`,
-'Postres admitidos':`Yogur griego con frutas|Yogur griego|90|8|Elegilo natural, sin azúcar agregada.
-Banana congelada tipo helado|Helado|90|1|Procesala congelada; podés sumar cacao.
-Manzana asada con canela|Manzana asada|65|0.3|La canela endulza sin azúcar.
-Gelatina con frutas|Gelatina|45|2|Con gelatina sin azúcar baja todavía más.
-Chocolate amargo|Chocolate negro|580|8|Muy calórico: un par de cuadraditos.
-Panqueques de avena|Panqueque|190|9|Avena, huevo y banana.`};
+const COM={'Platos':`Pechuga a la plancha|Chicken as food|165|31|Marinala con limón y especias
+Merluza al horno|Merluccius|90|18|Magra y rápida
+Guiso de lentejas|Lentil soup|120|8|Sumale vitamina C para aprovechar el hierro
+Omelette|Omelette|155|11|Con espinaca llena más
+Ensalada con atún|Tuna salad|110|12|Mejor atún al natural
+Carne magra|Steak|180|26|Lomo, peceto o nalga
+Salmón|Salmon as food|208|20|Aporta omega 3
+Pavo|Turkey meat|135|29|Muy magro
+Arroz con pollo|Arroz con pollo|150|10|Buen plato post entreno
+Fideos integrales|Pasta|130|5|Con salsa casera
+Huevos duros|Boiled egg|155|13|Fáciles de llevar
+Hummus|Hummus|166|8|Ideal con verduras crudas
+Sopa de verduras|Vegetable soup|40|2|Liviana y saciante
+Tofu salteado|Tofu|120|12|Proteína vegetal
+Quinoa|Quinoa|120|4|Sirve para ensaladas
+Wrap de pollo|Wrap (food)|200|14|Cargalo de verduras
+Garbanzos|Chickpea|164|9|Fibra y proteína
+Milanesa al horno|Milanesa|220|20|Al horno suma menos aceite`,'Frutas':`Banana|Banana|89|1.1|Práctica antes de entrenar
+Manzana|Apple|52|0.3|Con cáscara, más fibra
+Frutilla|Strawberry|32|0.7|Mucha vitamina C
+Naranja|Orange (fruit)|47|0.9|Mejor entera que en jugo
+Kiwi|Kiwifruit|61|1.1|Rico en vitamina C
+Palta|Avocado|160|2|Grasas saludables
+Pera|Pear|57|0.4|Aporta fibra
+Durazno|Peach|39|0.9|Fruta de verano
+Ananá|Pineapple|50|0.5|Refrescante
+Sandía|Watermelon|30|0.6|Casi todo agua
+Melón|Cantaloupe|34|0.8|Hidrata
+Uva|Grape|69|0.7|Dulce, ojo con la porción
+Mandarina|Mandarin orange|53|0.8|Fácil de llevar
+Mango|Mango|60|0.8|Aporta vitamina A
+Arándanos|Blueberry|57|0.7|Van bien con yogur
+Cereza|Cherry|63|1.1|De temporada
+Ciruela|Plum|46|0.7|Aporta fibra
+Pomelo|Grapefruit|42|0.8|Puede interferir con algunos remedios`,'Verduras':`Brócoli|Broccoli|34|2.8|Mejor al vapor
+Espinaca|Spinach|23|2.9|Cruda o apenas cocida
+Zanahoria|Carrot|41|0.9|Betacaroteno
+Tomate|Tomato|18|0.9|Cocido libera más licopeno
+Zapallo|Cucurbita|26|1|Dulce y liviano
+Coliflor|Cauliflower|25|1.9|Rica en puré
+Lechuga|Lettuce|15|1.4|Base de ensaladas
+Pepino|Cucumber|15|0.7|Mucha agua
+Morrón|Bell pepper|31|1|Vitamina C
+Cebolla|Onion|40|1.1|Da sabor sin grasa
+Zucchini|Zucchini|17|1.2|Rinde en salteados
+Berenjena|Eggplant|25|1|Al horno absorbe menos aceite
+Repollo|Cabbage|25|1.3|Económico
+Remolacha|Beetroot|43|1.6|Rallada o hervida
+Acelga|Chard|19|1.8|Para tartas
+Arvejas|Pea|81|5.4|Buena proteína vegetal
+Choclo|Sweet corn|86|3.3|Más energético
+Batata|Sweet potato|86|1.6|Energía para entrenar
+Champiñones|Agaricus bisporus|22|3.1|Muy livianos`,'Postres admitidos':`Yogur con frutas|Yogurt|90|8|Natural y sin azúcar
+Helado de banana|Ice cream|90|1|Banana congelada procesada
+Manzana asada con canela|Baked apple|65|0.3|Canela en vez de azúcar
+Gelatina con frutas|Gelatin dessert|45|2|Mejor sin azúcar
+Chocolate amargo|Dark chocolate|580|8|Un par de cuadraditos
+Panqueques de avena|Pancake|190|9|Avena, huevo y banana
+Flan casero|Crème caramel|140|5|Con edulcorante es más liviano
+Arroz con leche|Rice pudding|120|4|Con leche descremada
+Ensalada de frutas|Fruit salad|50|0.6|Sin almíbar
+Mousse de cacao|Chocolate mousse|220|6|Porción chica
+Budín de chía|Salvia hispanica|130|5|Dejalo en la heladera
+Galletas de avena|Oatmeal raisin cookie|380|7|Caseras, una o dos
+Peras al vino|Poached pear|90|0.4|El alcohol se evapora en parte
+Brochettes de fruta|Skewer|55|0.7|Divertidas y frescas`};
 const cg=el('div',{className:'g'}),cs=el('div',{className:'bar'});
+const EMO={'Platos':'🍽️','Frutas':'🍎','Verduras':'🥦','Postres admitidos':'🍨'};
+async function foto(t){for(const l of ['en','es']){try{const j=await(await fetch('https://'+l+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replaceAll(' ','_')))).json();if(j.thumbnail)return j.thumbnail.source}catch{}}}
 function comidas(cat){cs.querySelectorAll('button').forEach(b=>b.className=b.textContent===cat?'r':'');
- cg.replaceChildren(...COM[cat].split('\n').map(r=>{const [n,w,k,pr,t]=r.split('|'),key='com_'+n,pic=el('div',{className:'foto2',textContent:'Cargando foto…'});
-  const pon=src=>pic.replaceWith(el('img',{className:'foto2',src,alt:n,style:'object-fit:cover'}));
-  const propia=get(key,'');if(propia)queueMicrotask(()=>pon(propia));else fetch('https://es.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w.replaceAll(' ','_'))).then(x=>x.json()).then(j=>j.thumbnail?pon(j.thumbnail.source):pic.textContent='Sin foto').catch(()=>pic.textContent='Sin foto');
-  const b=el('div',{className:'fl',tabIndex:0,role:'button'},el('div',{className:'in'},el('div',{},pic,el('h3',{textContent:n})),el('div',{},el('h3',{textContent:n}),el('div',{textContent:`Aprox. cada 100 g: ${k} kcal, ${pr} g de proteína.`}),el('div',{textContent:t}))));
-  b.onclick=()=>b.classList.toggle('v');b.onkeydown=e=>{if(e.key==='Enter')b.classList.toggle('v')};return b}))}
+ cg.replaceChildren(...COM[cat].split('\n').map(r=>{const [n,w,k,pr,t]=r.split('|'),key='com_'+n;
+  const pic=el('img',{className:'foto2',alt:n,style:'object-fit:cover'}),vacio=el('div',{className:'foto2 big',textContent:EMO[cat],style:'display:flex;align-items:center;justify-content:center;font-size:80px'}),caja=el('div',{},vacio);
+  const pon=src=>{pic.onerror=()=>caja.replaceChildren(vacio);pic.src=src;caja.replaceChildren(pic)};
+  const propia=get(key,'');if(propia)pon(propia);else foto(w).then(s=>s&&pon(s));
+  const inp=el('input',{type:'file',accept:'image/*',ariaLabel:'Cambiar foto de '+n,style:'max-width:100%',onclick:e=>e.stopPropagation(),onchange:async()=>{if(inp.files[0]){const u=await leer(inp.files[0]);if(set(key,u))pon(u)}}});
+  const b=el('div',{className:'fl',tabIndex:0,role:'button'},el('div',{className:'in'},el('div',{},caja,el('h3',{textContent:n})),el('div',{},el('h3',{textContent:n}),el('div',{textContent:`Aprox. cada 100 g: ${k} kcal, ${pr} g de proteína.`}),el('div',{textContent:t+'.'}),el('small',{textContent:'Cambiar foto:'}),inp)));
+  b.onclick=()=>b.classList.toggle('v');b.onkeydown=e=>{if(e.key==='Enter'&&e.target===b)b.classList.toggle('v')};return b}))}
 Object.keys(COM).forEach(c=>cs.append(el('button',{textContent:c,onclick:()=>comidas(c)})));
 S.Comidas.append(cs,cg);comidas('Platos');
 
@@ -268,5 +320,17 @@ const dia=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'num
 }catch{rv.textContent='No se pudieron traer los partidos. Usá los links directos de abajo.'}})();
 json('news?team=16&limit=5').then(d=>{const a=(d.articles||[]).slice(0,5);nw.replaceChildren(...a.map(n=>link(n.headline,n.links?.web?.href||'https://www.espn.com.ar')));if(!a.length)nw.textContent='No hay noticias por ahora.'}).catch(()=>nw.textContent='No se pudieron traer. Usá el link de Google.');
 
-tema(get('tema','oscuro'));marco();ir('Inicio');
+/* aviso */
+const av=el('button',{id:'aviso',ariaLabel:'Avisos de hoy'}),avl=el('div');S.Inicio.firstChild.after(av,avl);
+function pendientes(){const k=hoy();return [
+ ...get('agenda',[]).filter(v=>v.k==='Cumpleaños'?v.x.slice(5)===k.slice(5):v.x===k).map(v=>({t:(v.k||'Evento')+': '+v.t,s:'Agenda'})),
+ ...get('tareas2',[]).filter(t=>t.e<2&&t.x&&t.x<=k).map(t=>({t:(t.x<k?'Tarea atrasada: ':'Tarea para hoy: ')+t.t,s:'Tareas',n:t.t}))]}
+function avisos(){const l=pendientes();av.style.display=l.length?'':'none';av.replaceChildren('✉️',el('b',{textContent:l.length}));if(!l.length)avl.replaceChildren()}
+function llevar(x){ir(x.s);if(x.s==='Agenda'){am=new Date(new Date().getFullYear(),new Date().getMonth(),1);verAg()}
+ const m=x.s==='Agenda'?agBox.querySelector('[data-k="'+hoy()+'"]'):[...tab.querySelectorAll('.it')].find(e=>e.firstChild.textContent.startsWith(x.n));
+ if(m){m.classList.add('salta');m.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>m.classList.remove('salta'),3200)}
+ for(let i=0;i<24;i++){const f=el('span',{className:'fiesta',textContent:['🎉','✨','❤️','⚽'][i%4],style:`left:${Math.random()*95}vw;animation-delay:${Math.random()*.5}s`});document.body.append(f);setTimeout(()=>f.remove(),2500)}}
+av.onclick=()=>avl.replaceChildren(card('Para hoy',...pendientes().map(x=>el('div',{className:'it'},el('span',{textContent:x.t}),el('button',{className:'r',textContent:'Ir',onclick:()=>llevar(x)})))));
+
+tema(get('tema','oscuro'));marco();ir('Inicio');avisos();window.listo=true;
 </script></body></html>
