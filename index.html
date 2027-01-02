@@ -48,6 +48,8 @@ section{display:none}section.on{display:block}
 #aviso{background:none;border:0;padding:8px 8px 0 0;width:max-content}#aviso svg{display:block;width:78px;height:56px}
 dialog{width:min(900px,96vw);max-height:94vh;background:var(--c);color:var(--f);border:3px solid var(--a);border-radius:16px;padding:16px}dialog::backdrop{background:#000b}
 .md{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;text-align:center}.md .foto2{height:min(50vh,380px)}.num{font-size:90px;color:var(--a)}.md input{width:80px}.md .bar{justify-content:center}
+.cal button.desc{background:#2f7fd0;color:#fff}.cuerpo{width:110px;height:130px;margin:auto;display:block}
+.term{border:1px solid var(--l);border-radius:10px;padding:10px;background:var(--c)}.term p{display:none}.term:hover p,.term:focus p{display:block}
 </style></head><body>
 <nav></nav>
 <main>
@@ -64,7 +66,7 @@ const grid=(...h)=>el('div',{className:'g'},...h);
 const link=(t,u)=>el('p',{},el('a',{href:u,target:'_blank',rel:'noopener',textContent:t}));
 const hoy=()=>new Date().toLocaleDateString('sv');
 
-const menu=[['Mi día',['Inicio','Tareas','Agenda']],['Stream',['Banco de ideas','Overlays','Wishlist']],['Entrenamiento',['Calendario gym','Ejercicios','Comidas','Mi cuerpo']],['River',['River']],['Mi vida',['Duolingo','Dólar']]];
+const menu=[['Mi día',['Inicio','Tareas','Agenda']],['Stream',['Banco de ideas','Overlays','Wishlist']],['Entrenamiento',['Calendario gym','Ejercicios','Comidas','Mi cuerpo','Modo juego','Logros','Biblioteca']],['River',['River']],['Mi vida',['Duolingo','Dólar']]];
 const S={},nav=$('nav');
 nav.append(el('h2',{textContent:'Panel de Duke'}));
 menu.forEach(([g,items])=>{nav.append(el('small',{textContent:g}));items.forEach(n=>{
@@ -107,7 +109,8 @@ function calendario(clave,texto){
  const box=el('div');let m=new Date(Math.max(Date.now(),new Date(2027,0,1)));m.setDate(1);
  const ver=()=>{const d=get(clave,[]),y=m.getFullYear(),mm=m.getMonth(),g=el('div',{className:'cal'},...[...'LMXJVSD'].map(c=>el('b',{textContent:c})));
   for(let i=0;i<(m.getDay()+6)%7;i++)g.append(el('span'));
-  for(let n=1;n<=new Date(y,mm+1,0).getDate();n++){const k=new Date(y,mm,n).toLocaleDateString('sv');g.append(el('button',{textContent:n,className:d.includes(k)?'r':'',ariaPressed:d.includes(k),title:get('notas',{})[k]||'',onclick:()=>{if(clave==='gym')return editar(k);set(clave,d.includes(k)?d.filter(v=>v!==k):[...d,k]);ver();resumen()}}))}
+  for(let n=1;n<=new Date(y,mm+1,0).getDate();n++){const k=new Date(y,mm,n).toLocaleDateString('sv');g.append(el('button',{textContent:n,className:d.includes(k)?'r':clave==='gym'&&get('descansos',[]).includes(k)?'desc':'',ariaPressed:d.includes(k),title:get('notas',{})[k]||'',onclick:()=>{if(clave==='gym')return editar(k);set(clave,d.includes(k)?d.filter(v=>v!==k):[...d,k]);ver();resumen()}}))}
+  if(clave==='gym'){const s2=new Set(d),v=(x,n)=>{const q=new Date(x+'T12:00');q.setDate(q.getDate()+n);return q.toLocaleDateString('sv')};[...g.querySelectorAll('button')].forEach((b,i)=>{const k=new Date(y,mm,i+1).toLocaleDateString('sv');if(s2.has(k)&&(s2.has(v(k,-1))||s2.has(v(k,1))))b.append('🔥')})}
   const s=new Set(d),f=new Date();let r=0;if(!s.has(hoy()))f.setDate(f.getDate()-1);while(s.has(f.toLocaleDateString('sv'))){r++;f.setDate(f.getDate()-1)}
   box.replaceChildren(el('div',{className:'bar'},el('button',{textContent:'‹',ariaLabel:'Mes anterior',onclick:()=>{m.setMonth(mm-1);ver()}}),el('h3',{textContent:m.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}),el('button',{textContent:'›',ariaLabel:'Mes siguiente',onclick:()=>{m.setMonth(mm+1);ver()}})),g,
    el('p',{textContent:`${texto}: ${d.length} días en total. Racha: ${r}.`}),el('button',{className:'r',textContent:'Marcar hoy',onclick:()=>{if(clave==='gym')return editar(hoy());if(!d.includes(hoy()))set(clave,[...d,hoy()]);ver();resumen()}}))};
@@ -117,8 +120,8 @@ function calendario(clave,texto){
   const i=el('input',{value:n[k]||'Entrenamiento día '+sig,ariaLabel:'Nota del día',style:'flex:1'});
   const fin=()=>{ed.replaceChildren();ver();lista_();resumen()};
   ed.replaceChildren(el('p',{textContent:'Nota del '+k.split('-').reverse().join('/')}),el('div',{className:'bar'},i,
-   el('button',{className:'r',textContent:'Guardar',onclick:()=>{n[k]=i.value.trim()||'Entrené';set('notas',n);if(!d.includes(k))set('gym',[...d,k]);fin()}}),
-   el('button',{textContent:'Quitar día',onclick:()=>{delete n[k];set('notas',n);set('gym',d.filter(v=>v!==k));fin()}})));i.focus()}
+   el('button',{textContent:'Descansé',onclick:()=>{delete n[k];set('notas',n);set('gym',d.filter(v=>v!==k));set('descansos',[...new Set([...get('descansos',[]),k])]);fin()}}),el('button',{className:'r',textContent:'Entrené',onclick:()=>{set('descansos',get('descansos',[]).filter(v=>v!==k));n[k]=i.value.trim()||'Entrené';set('notas',n);if(!d.includes(k))set('gym',[...d,k]);fin()}}),
+   el('button',{textContent:'Quitar día',onclick:()=>{delete n[k];set('notas',n);set('gym',d.filter(v=>v!==k));set('descansos',get('descansos',[]).filter(v=>v!==k));fin()}})));i.focus()}
  const hist=el('div');function lista_(){if(clave!=='gym')return;const n=get('notas',{});hist.replaceChildren(...Object.keys(n).sort().reverse().slice(0,15).map(k=>el('div',{className:'it'},el('span',{textContent:k.split('-').reverse().join('/')+': '+n[k]}),el('button',{textContent:'Editar',onclick:()=>editar(k)}))))}
  ver();lista_();return el('div',{className:'c'},box,ed,hist);
 }
@@ -205,15 +208,35 @@ Hombros y brazos|Bench_Dips|Fondos en banco|Manos en el borde del banco, bajá d
 Abdomen|Plank|Plancha|Antebrazos en el piso, abdomen y glúteos apretados.
 Abdomen|Crunches|Abdominales cortos|Despegá los hombros del piso sin tirar del cuello.
 Abdomen|Flat_Bench_Lying_Leg_Raise|Elevación de piernas|Subí las piernas y bajalas lento.
-Abdomen|Mountain_Climbers|Escaladores|En posición de flexión, llevá las rodillas al pecho alternando.`.split('\n').map(r=>r.split('|')),IMG='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+Abdomen|Mountain_Climbers|Escaladores|En posición de flexión, llevá las rodillas al pecho alternando.
+Cardio|Bicycling_Stationary|Bicicleta fija|Ajustá el asiento y pedaleá a ritmo parejo.
+Cardio|Rope_Jumping|Saltar la soga|Saltos bajos, muñecas relajadas.
+Cardio|Air_Bike|Bicicleta abdominal|Codo a rodilla contraria, sin tirar del cuello.
+Agarre|Farmers_Walk|Caminata del granjero|Caminá derecho con peso en cada mano.
+Agarre|Plate_Pinch|Pinza con discos|Sostené los discos apretando con los dedos.
+Agarre|Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench|Curl de muñeca|Antebrazo apoyado, mové solo la muñeca.
+Elongación|Childs_Pose|Postura del niño|Sentate hacia los talones y estirá los brazos.
+Elongación|Cat_Stretch|Estiramiento del gato|Arqueá y redondeá la espalda despacio.
+Elongación|Hamstring_Stretch|Isquiotibiales|Estirá sin rebotes ni dolor.
+Elongación|Quad_Stretch|Cuádriceps|Talón hacia el glúteo, rodillas juntas.
+Elongación|Shoulder_Stretch|Hombros|Cruzá el brazo y sostené.
+Elongación|Triceps_Stretch|Tríceps|Codo arriba, empujá suave.
+Meditación|-🫁|Respiración 4-4-4-4|Inhalá, sostené, exhalá y esperá contando 4.
+Meditación|-🧘|Escaneo corporal|Recorré el cuerpo de los pies a la cabeza, aflojando.
+Meditación|-👂|Cinco sentidos|Nombrá cosas que ves, oís y sentís.`.split('\n').map(r=>r.split('|')),IMG='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const ejg=el('div',{className:'g'}),grupo=el('select',{ariaLabel:'Grupo muscular'},...['Todos',...new Set(EJ.map(e=>e[0]))].map(v=>el('option',{textContent:v})));
-function verEj(){ejg.replaceChildren(...EJ.filter(e=>grupo.value==='Todos'||e[0]===grupo.value).map(([g,id,n,t])=>{const im=el('img',{className:'foto2 anim',src:IMG+id+'/0.jpg',alt:n,loading:'lazy'});im.dataset.id=id;const c=card(n,im,el('p',{textContent:g+'. '+t}),el('button',{className:'r',textContent:'Entrenar',onclick:()=>abrir(id,n,g,t)}));c.style.cursor='pointer';c.onclick=e=>{if(e.target.tagName!=='BUTTON')abrir(id,n,g,t)};return c}))}
+function vis(id,n){if(id[0]==='-')return el('div',{className:'foto2',textContent:id.slice(1),style:'font-size:90px;display:flex;align-items:center;justify-content:center'});const im=el('img',{className:'foto2 anim',src:IMG+id+'/0.jpg',alt:n,loading:'lazy'});im.dataset.id=id;return im}
+function cuerpo(g,id){const z={'Piernas y glúteos':'p','Pecho':'c','Espalda':'ca','Hombros y brazos':'hb','Abdomen':'a','Cardio':'p','Agarre':'f','Elongación':/Child|Cat/.test(id)?'a':/Shoulder/.test(id)?'h':/Triceps/.test(id)?'b':'p','Meditación':'x'}[g]||'';
+ const o=k=>z.includes(k)?'var(--a)':'#8a8a92',r=(x,y,w,h,k)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${o(k)}"/>`;
+ const d=el('div');d.innerHTML=`<svg class="cuerpo" viewBox="0 0 80 124" role="img" aria-label="Zona: ${g}"><circle cx="40" cy="12" r="10" fill="${o('x')}"/>${r(16,25,13,13,'h')+r(51,25,13,13,'h')+r(30,25,20,18,'c')+r(30,45,20,22,'a')+r(13,40,10,20,'b')+r(57,40,10,20,'b')+r(11,62,9,20,'f')+r(60,62,9,20,'f')+r(28,70,11,50,'p')+r(41,70,11,50,'p')}</svg>`+(g==='Espalda'?'<small style="display:block;text-align:center">Vista de espalda</small>':'');return d}
+function verEj(){ejg.replaceChildren(...EJ.filter(e=>grupo.value==='Todos'||e[0]===grupo.value).map(([g,id,n,t])=>{const im=vis(id,n);const c=card(n,im,cuerpo(g,id),el('p',{textContent:g+'. '+t}),el('button',{className:'r',textContent:'Entrenar',onclick:()=>abrir(id,n,g,t)}));c.style.cursor='pointer';c.onclick=e=>{if(e.target.tagName!=='BUTTON')abrir(id,n,g,t)};return c}))}
 grupo.onchange=verEj;
 const dlg=el('dialog');document.body.append(dlg);let reloj2,anim2,audio;
 dlg.onclose=()=>{clearInterval(reloj2);clearInterval(anim2)};
-function bip(){if(!audio)return;const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.6)}
+function bip(){if(!audio)return;[[659,0],[880,.16]].forEach(([f,d])=>nota(f,audio.currentTime+d,.9,.07))}
+function nota(f,t,dur,vol){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur)}
 function abrir(id,n,g,t){clearInterval(reloj2);clearInterval(anim2);
- const foto=el('img',{className:'foto2',src:IMG+id+'/0.jpg',alt:n});let c=0;anim2=setInterval(()=>{c^=1;foto.src=IMG+id+'/'+c+'.jpg'},1000);
+ const foto=vis(id,n);let c=0;anim2=setInterval(()=>{c^=1;if(id[0]!=='-')foto.src=IMG+id+'/'+c+'.jpg'},1000);
  const num=(v,l)=>el('input',{type:'number',min:0,value:v,ariaLabel:l});
  const mi=num(0,'Minutos'),se=num(30,'Segundos'),de=num(30,'Segundos de descanso'),rp=num(12,'Repeticiones'),sm=num(3,'Series objetivo');
  const ver=el('div',{className:'big num'}),msg=el('p',{textContent:'Elegí tiempo o repeticiones.'});let resta=30,series=0,corre=false;
@@ -226,7 +249,7 @@ function abrir(id,n,g,t){clearInterval(reloj2);clearInterval(anim2);
  mi.oninput=se.oninput=poner;rp.oninput=()=>{parar();ver.textContent=rp.value+' reps';msg.textContent='Modo repeticiones: al terminar tocá Serie hecha.'};
  const b=(x,f,r)=>el('button',{textContent:x,onclick:f,className:r?'r':''});
  dlg.replaceChildren(el('div',{className:'bar'},el('h2',{textContent:n,style:'flex:1'}),b('Cerrar ✕',()=>dlg.close())),
-  el('div',{className:'md'},el('div',{},foto,el('p',{textContent:g+'. '+t})),
+  el('div',{className:'md'},el('div',{},foto,cuerpo(g,id),el('p',{textContent:g+'. '+t})),
    el('div',{},ver,el('div',{className:'bar'},'Min',mi,'Seg',se),el('div',{className:'bar'},b('Empezar',()=>{if(resta<=0||ver.textContent.includes('reps'))poner();msg.textContent='¡Dale!';arrancar(serie)},1),b('Pausar',parar),b('Reiniciar',poner)),
     el('div',{className:'bar'},'Repeticiones',rp,'Series',sm),el('div',{className:'bar'},b('Serie hecha',serie,1),b('Descansar',()=>{parar();resta=+de.value;ver.textContent=fmt(resta);msg.textContent='Descanso';arrancar(()=>msg.textContent='A la próxima serie.')}),'Seg',de),cont,msg)));
  cont.textContent='Series: 0 de 3';poner();msg.textContent='Elegí tiempo o repeticiones.';dlg.showModal()}
@@ -300,6 +323,35 @@ Budín de chía|Salvia hispanica|130|5|Dejalo en la heladera
 Galletas de avena|Oatmeal raisin cookie|380|7|Caseras, una o dos
 Peras al vino|Poached pear|90|0.4|El alcohol se evapora en parte
 Brochettes de fruta|Skewer|55|0.7|Divertidas y frescas`};
+COM['Platos']+=`
+Pollo al horno|Roast chicken|190|27|Sacale la piel
+Ensalada César|Caesar salad|130|8|Aderezo aparte
+Wok de verduras|Stir frying|90|4|Poco aceite
+Sushi|Sushi|140|6|Ojo con las salsas
+Gazpacho|Gazpacho|45|1|Fresco para verano
+Tortilla de espinaca|Frittata|130|9|Al horno o sartén
+Ceviche|Ceviche|90|15|Pescado fresco y limón`;
+COM['Frutas']+=`
+Papaya|Papaya|43|0.5|Suave y digestiva
+Higo|Fig|74|0.8|Dulce, con fibra
+Granada|Pomegranate|83|1.7|Rica en antioxidantes
+Frambuesa|Raspberry|52|1.2|Mucha fibra
+Damasco|Apricot|48|1.4|De verano
+Maracuyá|Passion fruit|97|2.2|Con semillas`;
+COM['Verduras']+=`
+Rúcula|Eruca vesicaria|25|2.6|Sabor picante
+Apio|Celery|16|0.7|Crocante
+Espárragos|Asparagus|20|2.2|Cocción corta
+Puerro|Leek|61|1.5|Para sopas
+Rabanito|Radish|16|0.7|En ensaladas
+Chauchas|Green bean|31|1.8|Al vapor`;
+COM['Postres admitidos']+=`
+Panna cotta liviana|Panna cotta|200|4|Con leche descremada
+Sorbete de frutilla|Sorbet|110|0.4|Casero, con poca azúcar
+Brownie de porotos|Chocolate brownie|250|8|Porción chica
+Ricota con miel|Ricotta|170|11|Un hilo de miel
+Compota de frutas|Compote|70|0.3|Sin azúcar extra
+Trufas de dátil|Date palm|280|3|Una o dos`;
 const cg=el('div',{className:'g'}),cs=el('div',{className:'bar'});
 const EMO={'Platos':'🍽️','Frutas':'🍎','Verduras':'🥦','Postres admitidos':'🍨'};
 async function foto(t){for(const l of ['en','es']){try{const j=await(await fetch('https://'+l+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replaceAll(' ','_')))).json();if(j.thumbnail)return j.thumbnail.source}catch{}}}
@@ -361,6 +413,40 @@ function llevar(x){ir(x.s);if(x.s==='Agenda'){am=new Date(new Date().getFullYear
  if(m){m.classList.add('salta');m.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>m.classList.remove('salta'),3200)}
  for(let i=0;i<24;i++){const f=el('span',{className:'fiesta',textContent:['🎉','✨','❤️','⚽'][i%4],style:`left:${Math.random()*95}vw;animation-delay:${Math.random()*.5}s`});document.body.append(f);setTimeout(()=>f.remove(),2500)}}
 av.onclick=()=>avl.replaceChildren(card('Para hoy',...pendientes().map(x=>el('div',{className:'it'},el('span',{textContent:x.t}),el('button',{className:'r',textContent:'Ir',onclick:()=>llevar(x)})))));
+
+/* excusas */
+const exT=el('input',{placeholder:'¿Por qué no entrené?',ariaLabel:'Excusa',style:'flex:1'}),exF=el('input',{type:'date',value:hoy(),ariaLabel:'Fecha'}),exQ=el('input',{type:'search',placeholder:'Filtrar, ej: jugar',ariaLabel:'Filtrar excusas'}),exL=el('div');
+function verEx(){const l=get('excusas',[]),q=exQ.value.toLowerCase(),r=l.filter(e=>e.t.toLowerCase().includes(q)),n={};l.forEach(e=>new Set(e.t.toLowerCase().match(/\p{L}{4,}/gu)||[]).forEach(w=>n[w]=(n[w]||0)+1));
+ const top=Object.entries(n).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' ('+x[1]+')').join(', ');
+ exL.replaceChildren(el('p',{textContent:`${r.length} resultado(s). `+(top?'Se repite: '+top:'')}),...r.map(e=>el('div',{className:'it'},el('span',{textContent:e.f.split('-').reverse().join('/')+': '+e.t}),el('button',{textContent:'✕',ariaLabel:'Borrar',onclick:()=>{set('excusas',l.filter(x=>x!==e));verEx()}}))))}
+exQ.oninput=verEx;S['Calendario gym'].append(card('🪦 Cementerio de excusas',el('div',{className:'bar'},exT,exF,el('button',{className:'r',textContent:'Enterrar',onclick:()=>{if(!exT.value.trim())return;set('excusas',[{t:exT.value.trim(),f:exF.value},...get('excusas',[])]);exT.value='';verEx()}})),exQ,exL));verEx();
+/* logros */
+const lg=el('div',{className:'g'});S.Logros.append(lg);
+function verLogros(){const d=get('gym',[]).sort();let m=0,r=0,a=0;d.forEach(k=>{const t=Date.parse(k);r=t-a===864e5?r+1:1;a=t;m=Math.max(m,r)});
+ lg.replaceChildren(...[['👟','Primer paso',d.length,1],['🔥','Racha de 3',m,3],['⚡','Semana de fuego',m,7],['💪','10 entrenos',d.length,10],['🏆','50 entrenos',d.length,50],['👑','100 entrenos',d.length,100],['📚','30 días de Duolingo',get('duo',[]).length,30],['🎮','Primer modo juego',get('juegos',0),1],['😴','Saber descansar',get('descansos',[]).length,5]].map(([e,n,v,t])=>card((v>=t?e:'🔒')+' '+n,el('progress',{max:t,value:Math.min(v,t),style:'width:100%'}),el('p',{textContent:v>=t?'¡Desbloqueado!':v+' de '+t}))))}
+nav.addEventListener('click',verLogros);verLogros();
+/* modo juego */
+const RUT={'Full body':['Bodyweight_Squat','Pushups','Dumbbell_Lunges','Plank','Mountain_Climbers','Crunches'],'Cardio':['Bicycling_Stationary','Rope_Jumping','Mountain_Climbers','Air_Bike'],'Agarre':['Farmers_Walk','Plate_Pinch','Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench'],'Elongación':['Cat_Stretch','Childs_Pose','Hamstring_Stretch','Quad_Stretch','Shoulder_Stretch']};
+const jr=el('select',{ariaLabel:'Rutina'},...Object.keys(RUT).map(v=>el('option',{textContent:v}))),jt=el('input',{type:'number',min:5,value:30,ariaLabel:'Segundos de trabajo',style:'width:75px'}),jd=el('input',{type:'number',min:0,value:15,ariaLabel:'Segundos de descanso',style:'width:75px'}),jc=el('div',{className:'c md'});
+let jTick,pausa=false;
+function jugar(){clearInterval(jTick);try{audio??=new AudioContext();audio.resume()}catch{}const ids=RUT[jr.value];let i=0,desc=true,s=5,num;pausa=false;
+ const pintar=()=>{const [g,id,n,t]=EJ.find(e=>e[1]===ids[i]);num=el('div',{className:'big num',textContent:s});
+  jc.replaceChildren(el('div',{},vis(id,n),cuerpo(g,id)),el('div',{},el('h2',{textContent:(desc?'Descanso. Sigue: ':'')+n}),el('p',{textContent:`Carta ${i+1} de ${ids.length}. ${t}`}),num,el('button',{textContent:'Pausar / seguir',onclick:()=>pausa=!pausa}),' ',el('button',{textContent:'Saltar',onclick:()=>{s=1;pausa=false}})))};
+ pintar();jTick=setInterval(()=>{if(pausa)return;if(--s>0){num.textContent=s;return}bip();if(desc){desc=false;s=+jt.value||30}else{if(++i>=ids.length){clearInterval(jTick);set('juegos',get('juegos',0)+1);jc.replaceChildren(el('h2',{textContent:'🏆 ¡Rutina completa!'}));verLogros();return}desc=true;s=+jd.value||1}pintar()},1000)}
+S['Modo juego'].append(el('div',{className:'bar'},jr,'Trabajo (s)',jt,'Descanso (s)',jd,el('button',{className:'r',textContent:'▶ Jugar',onclick:jugar})),jc);
+/* biblioteca */
+const DIC={'Diccionario nutricional':['Proteínas|Forman y reparan tejidos, como el músculo. Aportan 4 kcal por gramo. Hay en carnes, huevos, lácteos y legumbres.','Grasas|Aportan 9 kcal por gramo, ayudan a absorber las vitaminas A, D, E y K. Conviene priorizar aceite de oliva, palta, frutos secos y pescado.','Carbohidratos|Principal fuente de energía para el esfuerzo intenso, 4 kcal por gramo. Hay en cereales, frutas, legumbres y papa.','Fibra|Parte vegetal que no se digiere del todo. Ayuda al tránsito intestinal y da saciedad.','Vitaminas|Se necesitan en poca cantidad para muchas funciones. Unas se disuelven en grasa (A, D, E, K) y otras en agua (C y grupo B).','Minerales|Calcio para huesos, hierro para transportar oxígeno, magnesio y potasio para músculos y nervios.','Kilocalorías|Unidad de energía de los alimentos. Lo que necesita cada persona cambia según cuerpo y actividad.'],
+'Diccionario de anatomía':['Pectorales|Músculos del pecho. Acercan el brazo al centro del cuerpo y ayudan a empujar.','Dorsal ancho|Músculo grande de la espalda. Lleva el brazo hacia abajo y atrás.','Deltoides|Músculo del hombro. Levanta el brazo en distintas direcciones.','Bíceps y tríceps|El bíceps flexiona el codo y el tríceps lo extiende.','Abdomen y core|Estabilizan el tronco y protegen la columna.','Glúteos|Extienden la cadera y estabilizan la pelvis.','Cuádriceps e isquiotibiales|Los cuádriceps estiran la rodilla. Los isquiotibiales la flexionan y ayudan a extender la cadera.','Gemelos|Levantan el talón al caminar y saltar.','Articulaciones|Uniones entre huesos. La rodilla y el codo funcionan como bisagra; hombro y cadera giran en muchas direcciones.','Tendones|Unen músculo con hueso y transmiten la fuerza.','Ligamentos|Unen hueso con hueso y dan estabilidad.']};
+const db=el('div',{className:'g'}),dic=k=>db.replaceChildren(...DIC[k].map(r=>{const [a,b]=r.split('|');return el('div',{className:'term',tabIndex:0},el('h3',{textContent:a}),el('p',{textContent:b}))}));
+S.Biblioteca.append(el('div',{className:'bar'},...Object.keys(DIC).map(k=>el('button',{textContent:k,onclick:()=>dic(k)}))),db);dic('Diccionario nutricional');
+/* música */
+let chill,paso=0;const vol=el('input',{type:'range',min:0,max:100,value:40,ariaLabel:'Volumen'}),yt=el('input',{type:'url',placeholder:'Link de video o playlist de YouTube',value:get('yt',''),ariaLabel:'Link de YouTube',style:'flex:1'}),yv=el('div');
+const ACORDES=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,329.6]];
+const tocar=()=>{const a=ACORDES[(paso/8|0)%4],v=vol.value/100*.12;nota(a[[0,1,2,3,2,1,3,2][paso%8]]*2,audio.currentTime,2,v);if(paso%8===0)nota(a[0]/2,audio.currentTime,4,v);paso++};
+const bm=el('button',{textContent:'▶ Música tranqui',onclick:()=>{if(chill){clearInterval(chill);chill=0;bm.textContent='▶ Música tranqui';return}audio??=new AudioContext();audio.resume();chill=setInterval(tocar,550);bm.textContent='⏸ Pausar'}});
+function poner(){const u=yt.value.trim(),list=u.match(/[?&]list=([\w-]+)/)?.[1],v=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)?.[1];if(!list&&!v){yv.textContent=u?'Ese link no parece de YouTube.':'';return}set('yt',u);
+ yv.replaceChildren(el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+(v||'videoseries')+(list?'?list='+list:''),title:'Reproductor de YouTube',allow:'autoplay; encrypted-media; picture-in-picture',referrerPolicy:'strict-origin-when-cross-origin',allowFullscreen:true,style:'width:100%;max-width:560px;aspect-ratio:16/9;border:0'}))}
+main.append(card('🎵 Música',el('div',{className:'bar'},bm,vol),el('div',{className:'bar'},yt,el('button',{className:'r',textContent:'Cargar',onclick:poner})),yv));
 
 tema(get('tema','oscuro'));marco();ir('Inicio');avisos();window.listo=true;
 </script></body></html>
