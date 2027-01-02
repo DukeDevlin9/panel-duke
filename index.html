@@ -42,6 +42,12 @@ section{display:none}section.on{display:block}
 .salta{animation:salta 1s 3;outline:3px solid #ffc83d}@keyframes salta{50%{transform:scale(1.15);box-shadow:0 0 25px #ffc83d}}
 .fiesta{position:fixed;bottom:-40px;font-size:28px;pointer-events:none;animation:sube 1.8s ease-out forwards;z-index:9}@keyframes sube{to{transform:translateY(-90vh) rotate(360deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#aviso,.salta{animation:none}.fiesta{display:none}}
+.hero>div.pic{flex:0 0 auto;min-width:0;margin-left:auto;position:relative;width:min(320px,100%)}.pic .foto{width:100%;height:auto;aspect-ratio:1;display:flex}
+.ov{position:absolute;inset:0;display:flex;gap:12px;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;background:#0007;border-radius:10px}
+.pic:hover .ov,.pic:focus-within .ov{opacity:1}.ov button{width:56px;height:56px;border-radius:50%;background:#fff;color:#d71920;border:2px solid #d71920;font-size:26px;padding:0}
+#aviso{background:none;border:0;padding:8px 8px 0 0;width:max-content}#aviso svg{display:block;width:78px;height:56px}
+dialog{width:min(900px,96vw);max-height:94vh;background:var(--c);color:var(--f);border:3px solid var(--a);border-radius:16px;padding:16px}dialog::backdrop{background:#000b}
+.md{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;text-align:center}.md .foto2{height:min(50vh,380px)}.num{font-size:90px;color:var(--a)}.md input{width:80px}.md .bar{justify-content:center}
 </style></head><body>
 <nav></nav>
 <main>
@@ -78,6 +84,8 @@ function galeria(clave,titulo){
   caja.replaceChildren(l.length?el('img',{className:'foto',src:l[i],alt:titulo}):el('div',{className:'foto',textContent:'Tu imagen'}));marco()};
  inp.onchange=async()=>{for(const f of inp.files){const b=await createImageBitmap(f),k=Math.min(1,500/Math.max(b.width,b.height)),cv=el('canvas',{width:b.width*k,height:b.height*k});cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);if(!set(clave,[...get(clave,[]),cv.toDataURL('image/jpeg',.8)]))break}inp.value='';ver()};
  ver();
+ if(clave==='fotos'){inp.hidden=true;const bt=(t,n,f)=>el('button',{type:'button',textContent:t,title:n,ariaLabel:n,onclick:f});
+  return el('div',{className:'pic'},caja,el('div',{className:'ov'},bt('＋','Añadir foto',()=>inp.click()),bt('🔀\uFE0E','Otra al azar',ver),bt('✕','Quitar esta foto',()=>{const l=get(clave,[]);l.splice(actual,1);set(clave,l);ver()})),inp)}
  return el('div',{},caja,el('p',{},inp),el('button',{textContent:'Otra',onclick:ver}),' ',el('button',{textContent:'Quitar esta',onclick:()=>{const l=get(clave,[]);l.splice(actual,1);set(clave,l);ver()}}));
 }
 
@@ -199,8 +207,30 @@ Abdomen|Crunches|Abdominales cortos|Despegá los hombros del piso sin tirar del 
 Abdomen|Flat_Bench_Lying_Leg_Raise|Elevación de piernas|Subí las piernas y bajalas lento.
 Abdomen|Mountain_Climbers|Escaladores|En posición de flexión, llevá las rodillas al pecho alternando.`.split('\n').map(r=>r.split('|')),IMG='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const ejg=el('div',{className:'g'}),grupo=el('select',{ariaLabel:'Grupo muscular'},...['Todos',...new Set(EJ.map(e=>e[0]))].map(v=>el('option',{textContent:v})));
-function verEj(){ejg.replaceChildren(...EJ.filter(e=>grupo.value==='Todos'||e[0]===grupo.value).map(([g,id,n,t])=>{const im=el('img',{className:'foto2 anim',src:IMG+id+'/0.jpg',alt:n,loading:'lazy'});im.dataset.id=id;return card(n,im,el('p',{textContent:g+'. '+t}))}))}
-grupo.onchange=verEj;S.Ejercicios.append(el('div',{className:'bar'},grupo),ejg);verEj();
+function verEj(){ejg.replaceChildren(...EJ.filter(e=>grupo.value==='Todos'||e[0]===grupo.value).map(([g,id,n,t])=>{const im=el('img',{className:'foto2 anim',src:IMG+id+'/0.jpg',alt:n,loading:'lazy'});im.dataset.id=id;const c=card(n,im,el('p',{textContent:g+'. '+t}),el('button',{className:'r',textContent:'Entrenar',onclick:()=>abrir(id,n,g,t)}));c.style.cursor='pointer';c.onclick=e=>{if(e.target.tagName!=='BUTTON')abrir(id,n,g,t)};return c}))}
+grupo.onchange=verEj;
+const dlg=el('dialog');document.body.append(dlg);let reloj2,anim2,audio;
+dlg.onclose=()=>{clearInterval(reloj2);clearInterval(anim2)};
+function bip(){if(!audio)return;const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.6)}
+function abrir(id,n,g,t){clearInterval(reloj2);clearInterval(anim2);
+ const foto=el('img',{className:'foto2',src:IMG+id+'/0.jpg',alt:n});let c=0;anim2=setInterval(()=>{c^=1;foto.src=IMG+id+'/'+c+'.jpg'},1000);
+ const num=(v,l)=>el('input',{type:'number',min:0,value:v,ariaLabel:l});
+ const mi=num(0,'Minutos'),se=num(30,'Segundos'),de=num(30,'Segundos de descanso'),rp=num(12,'Repeticiones'),sm=num(3,'Series objetivo');
+ const ver=el('div',{className:'big num'}),msg=el('p',{textContent:'Elegí tiempo o repeticiones.'});let resta=30,series=0,corre=false;
+ const fmt=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ const parar=()=>{clearInterval(reloj2);corre=false};
+ const poner=()=>{parar();resta=+mi.value*60+ +se.value;ver.textContent=fmt(resta);msg.textContent='Modo tiempo.'};
+ const arrancar=(al)=>{if(corre||resta<=0)return;try{audio??=new AudioContext();audio.resume()}catch{}corre=true;const fin=Date.now()+resta*1000;
+  reloj2=setInterval(()=>{resta=Math.max(0,Math.ceil((fin-Date.now())/1000));ver.textContent=fmt(resta);if(!resta){parar();bip();al?.()}},200)};
+ const cont=el('h3'),serie=()=>{series++;cont.textContent=`Series: ${series} de ${sm.value}`;msg.textContent=series>=+sm.value?'¡Ejercicio completo!':'Serie lista. Tocá Descansar.'};
+ mi.oninput=se.oninput=poner;rp.oninput=()=>{parar();ver.textContent=rp.value+' reps';msg.textContent='Modo repeticiones: al terminar tocá Serie hecha.'};
+ const b=(x,f,r)=>el('button',{textContent:x,onclick:f,className:r?'r':''});
+ dlg.replaceChildren(el('div',{className:'bar'},el('h2',{textContent:n,style:'flex:1'}),b('Cerrar ✕',()=>dlg.close())),
+  el('div',{className:'md'},el('div',{},foto,el('p',{textContent:g+'. '+t})),
+   el('div',{},ver,el('div',{className:'bar'},'Min',mi,'Seg',se),el('div',{className:'bar'},b('Empezar',()=>{if(resta<=0||ver.textContent.includes('reps'))poner();msg.textContent='¡Dale!';arrancar(serie)},1),b('Pausar',parar),b('Reiniciar',poner)),
+    el('div',{className:'bar'},'Repeticiones',rp,'Series',sm),el('div',{className:'bar'},b('Serie hecha',serie,1),b('Descansar',()=>{parar();resta=+de.value;ver.textContent=fmt(resta);msg.textContent='Descanso';arrancar(()=>msg.textContent='A la próxima serie.')}),'Seg',de),cont,msg)));
+ cont.textContent='Series: 0 de 3';poner();msg.textContent='Elegí tiempo o repeticiones.';dlg.showModal()}
+S.Ejercicios.append(el('div',{className:'bar'},grupo),ejg);verEj();
 let cuadro=0;setInterval(()=>{if(!S.Ejercicios.classList.contains('on'))return;cuadro^=1;ejg.querySelectorAll('.anim').forEach(i=>i.src=IMG+i.dataset.id+'/'+cuadro+'.jpg')},1000);
 
 /* comidas: nombre|artículo de Wikipedia|kcal|proteína|dato */
@@ -321,11 +351,11 @@ const dia=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'num
 json('news?team=16&limit=5').then(d=>{const a=(d.articles||[]).slice(0,5);nw.replaceChildren(...a.map(n=>link(n.headline,n.links?.web?.href||'https://www.espn.com.ar')));if(!a.length)nw.textContent='No hay noticias por ahora.'}).catch(()=>nw.textContent='No se pudieron traer. Usá el link de Google.');
 
 /* aviso */
-const av=el('button',{id:'aviso',ariaLabel:'Avisos de hoy'}),avl=el('div');S.Inicio.firstChild.after(av,avl);
+const av=el('button',{id:'aviso',ariaLabel:'Avisos de hoy'}),avl=el('div');reloj.parentElement.prepend(av);reloj.parentElement.append(avl);
 function pendientes(){const k=hoy();return [
  ...get('agenda',[]).filter(v=>v.k==='Cumpleaños'?v.x.slice(5)===k.slice(5):v.x===k).map(v=>({t:(v.k||'Evento')+': '+v.t,s:'Agenda'})),
  ...get('tareas2',[]).filter(t=>t.e<2&&t.x&&t.x<=k).map(t=>({t:(t.x<k?'Tarea atrasada: ':'Tarea para hoy: ')+t.t,s:'Tareas',n:t.t}))]}
-function avisos(){const l=pendientes();av.style.display=l.length?'':'none';av.replaceChildren('✉️',el('b',{textContent:l.length}));if(!l.length)avl.replaceChildren()}
+function avisos(){const l=pendientes();av.style.display=l.length?'':'none';av.innerHTML='<svg viewBox="0 0 78 56" aria-hidden="true"><rect x="3" y="3" width="72" height="50" rx="6" fill="#fff" stroke="#d71920" stroke-width="4"/><path d="M4 52L32 28M74 52L46 28" stroke="#d71920" stroke-width="3"/><path d="M4 5L39 35L74 5Z" fill="#ffb3b6" stroke="#d71920" stroke-width="4" stroke-linejoin="round"/></svg>';av.append(el('b',{textContent:l.length}));if(!l.length)avl.replaceChildren()}
 function llevar(x){ir(x.s);if(x.s==='Agenda'){am=new Date(new Date().getFullYear(),new Date().getMonth(),1);verAg()}
  const m=x.s==='Agenda'?agBox.querySelector('[data-k="'+hoy()+'"]'):[...tab.querySelectorAll('.it')].find(e=>e.firstChild.textContent.startsWith(x.n));
  if(m){m.classList.add('salta');m.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>m.classList.remove('salta'),3200)}
